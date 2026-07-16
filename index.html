@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="SkyDash-Manager — plataforma de visualización y analítica meteorológica georreferenciada."
+    />
+    <meta name="theme-color" content="#0b1f3a" />
+    <title>SkyDash-Manager</title>
+
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>"
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div
+      id="offline-banner"
+      class="offline-banner"
+      role="status"
+      aria-live="polite"
+      hidden
+    >
+      <span class="offline-banner__dot" aria-hidden="true"></span>
+      Sin conexión — mostrando datos guardados localmente
+    </div>
+
+    <!-- Bienvenida / autenticacion -->
+    <main id="view-login" class="login" aria-labelledby="login-title">
+      <div class="login__aside">
+        <div class="login__brand">
+          <span class="login__brand-mark" aria-hidden="true">🛰️</span>
+          <span class="login__brand-name">SkyDash<span>-Manager</span></span>
+        </div>
+        <h2 class="login__tagline">Analítica meteorológica georreferenciada</h2>
+        <ul class="login__features">
+          <li>Mapa interactivo con marcadores dinámicos</li>
+          <li>Pronóstico extendido de 7 días</li>
+          <li>Colección privada de ubicaciones</li>
+          <li>Operativo en baja conectividad</li>
+        </ul>
+        <p class="login__aside-foot">
+          Universidad Católica Andrés Bello · Programación Orientada a la Web
+        </p>
+      </div>
+
+      <div class="login__panel">
+        <button
+          id="theme-toggle-login"
+          class="theme-toggle theme-toggle--floating"
+          type="button"
+          aria-label="Cambiar entre modo claro y oscuro"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true"></span>
+        </button>
+
+        <form id="login-form" class="card login-card" novalidate>
+          <h1 id="login-title" class="login-card__title">Iniciar sesión</h1>
+          <p class="login-card__subtitle">
+            Ingrese sus credenciales para acceder al panel de control.
+          </p>
+
+          <div class="field">
+            <label class="field__label" for="username">Usuario</label>
+            <input
+              class="field__input"
+              type="text"
+              id="username"
+              name="username"
+              autocomplete="username"
+              placeholder="admin"
+              required
+            />
+            <small
+              class="field__error"
+              id="username-error"
+              aria-live="polite"
+            ></small>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="password">Contraseña</label>
+            <div class="field__group">
+              <input
+                class="field__input"
+                type="password"
+                id="password"
+                name="password"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                id="toggle-password"
+                class="field__addon"
+                aria-label="Mostrar u ocultar la contraseña"
+              >
+                👁️
+              </button>
+            </div>
+            <small
+              class="field__error"
+              id="password-error"
+              aria-live="polite"
+            ></small>
+          </div>
+
+          <p
+            id="login-alert"
+            class="alert alert--danger"
+            role="alert"
+            hidden
+          ></p>
+
+          <button
+            type="submit"
+            id="login-submit"
+            class="btn btn--primary btn--block"
+          >
+            <span class="btn__label">Entrar</span>
+            <span class="spinner spinner--btn" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <!-- Dashboard -->
+    <div id="view-app" class="app" hidden>
+      <header class="topbar">
+        <div class="topbar__brand">
+          <span aria-hidden="true">🛰️</span>
+          <strong
+            >SkyDash<span class="topbar__brand-accent">-Manager</span></strong
+          >
+        </div>
+
+        <form id="search-form" class="search" role="search">
+          <label class="sr-only" for="search-input">Buscar ubicación</label>
+          <span class="search__icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="search-input"
+            class="search__input"
+            placeholder="Buscar ciudad, país…"
+            autocomplete="off"
+            aria-describedby="search-help"
+          />
+          <span id="search-help" class="sr-only"
+            >Escriba el nombre de una ciudad y presione Enter</span
+          >
+          <span
+            class="spinner spinner--inline"
+            id="search-spinner"
+            hidden
+          ></span>
+          <ul
+            id="search-results"
+            class="search__results"
+            role="listbox"
+            hidden
+          ></ul>
+        </form>
+
+        <div class="topbar__actions">
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Cambiar entre modo claro y oscuro"
+          >
+            <span class="theme-toggle__icon" aria-hidden="true"></span>
+          </button>
+          <div class="user-chip">
+            <span class="user-chip__avatar" id="user-avatar" aria-hidden="true"
+              >A</span
+            >
+            <span class="user-chip__name" id="user-name">admin</span>
+          </div>
+          <button id="logout-btn" class="btn btn--ghost" type="button">
+            Cerrar sesión
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <!-- Mapa -->
+        <section class="layout__map card" aria-label="Mapa interactivo">
+          <div id="map" class="map"></div>
+          <p class="map__hint">
+            Haga clic en cualquier punto del mapa para consultar su clima
+          </p>
+        </section>
+
+        <!-- Panel lateral -->
+        <aside
+          class="layout__panel"
+          aria-label="Panel de control meteorológico"
+        >
+          <!-- Clima actual -->
+          <section
+            class="card weather"
+            id="weather-card"
+            aria-labelledby="weather-title"
+          >
+            <div id="weather-empty" class="empty">
+              <span class="empty__icon" aria-hidden="true">🗺️</span>
+              <p class="empty__text">
+                Seleccione un punto en el mapa o busque una ciudad para ver su
+                clima.
+              </p>
+            </div>
+
+            <div id="weather-loading" class="loading" hidden>
+              <span class="spinner spinner--lg" aria-hidden="true"></span>
+              <p class="loading__text">
+                Consultando el servicio meteorológico…
+              </p>
+            </div>
+
+            <div id="weather-content" hidden>
+              <header class="weather__header">
+                <div>
+                  <h2 id="weather-title" class="weather__place">—</h2>
+                  <p class="weather__coords" id="weather-coords">—</p>
+                </div>
+                <button
+                  id="fav-btn"
+                  class="btn btn--icon"
+                  type="button"
+                  aria-label="Guardar en mis ubicaciones"
+                  title="Guardar en mis ubicaciones"
+                >
+                  ☆
+                </button>
+              </header>
+
+              <div class="weather__hero">
+                <span
+                  class="weather__emoji"
+                  id="weather-emoji"
+                  aria-hidden="true"
+                  >☀️</span
+                >
+                <div class="weather__temp-block">
+                  <p class="weather__temp">
+                    <span id="weather-temp">--</span><sup>°C</sup>
+                  </p>
+                  <p class="weather__desc" id="weather-desc">—</p>
+                  <p class="weather__feels">
+                    Sensación térmica <span id="weather-feels">--</span>°
+                  </p>
+                </div>
+              </div>
+
+              <dl class="metrics">
+                <div class="metric">
+                  <dt class="metric__label">
+                    <span aria-hidden="true">💧</span> Humedad
+                  </dt>
+                  <dd class="metric__value" id="weather-humidity">
+                    --<small>%</small>
+                  </dd>
+                </div>
+                <div class="metric">
+                  <dt class="metric__label">
+                    <span aria-hidden="true">💨</span> Viento
+                  </dt>
+                  <dd class="metric__value" id="weather-wind">
+                    --<small>km/h</small>
+                  </dd>
+                </div>
+                <div class="metric">
+                  <dt class="metric__label">
+                    <span aria-hidden="true">🌧️</span> Precipitación
+                  </dt>
+                  <dd class="metric__value" id="weather-precip">
+                    --<small>mm</small>
+                  </dd>
+                </div>
+                <div class="metric">
+                  <dt class="metric__label">
+                    <span aria-hidden="true">🧭</span> Presión
+                  </dt>
+                  <dd class="metric__value" id="weather-pressure">
+                    --<small>hPa</small>
+                  </dd>
+                </div>
+              </dl>
+
+              <p class="weather__stamp" id="weather-stamp"></p>
+            </div>
+          </section>
+
+          <!-- Pronostico 7 dias -->
+          <section
+            class="card forecast"
+            id="forecast-card"
+            aria-labelledby="forecast-title"
+            hidden
+          >
+            <h2 id="forecast-title" class="card__title">
+              Pronóstico extendido · 7 días
+            </h2>
+            <ol class="forecast__list" id="forecast-list"></ol>
+          </section>
+
+          <!-- Mis ubicaciones -->
+          <section class="card favorites" aria-labelledby="favorites-title">
+            <h2 id="favorites-title" class="card__title">
+              Mis ubicaciones
+              <span class="badge" id="fav-count">0</span>
+            </h2>
+            <ul class="favorites__list" id="favorites-list"></ul>
+            <p class="favorites__empty" id="favorites-empty">
+              Aún no ha guardado ubicaciones. Use la estrella ☆ para agregar sus
+              puntos frecuentes.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Notificaciones -->
+    <div
+      id="toast-region"
+      class="toast-region"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

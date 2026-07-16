@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SkyDash-Manager">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e3a8a"/>
+      <stop offset="0.55" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="196" cy="196" r="58" fill="#fbbf24"/>
+  <path d="M150 336a68 68 0 0 1 8-135 92 92 0 0 1 175-19 62 62 0 0 1-9 154z" fill="#fff" opacity="0.95"/>
+  <g stroke="#e0f2fe" stroke-width="18" stroke-linecap="round">
+    <line x1="196" y1="390" x2="176" y2="430"/>
+    <line x1="266" y1="390" x2="246" y2="430"/>
+    <line x1="336" y1="390" x2="316" y2="430"/>
+  </g>
+</svg>
